@@ -51,6 +51,11 @@ pwsh -File tools\uninstall.ps1         # 卸载（-DisableOnly 只关不卸）
 
 ## 更新日志
 
+### v0.2.1（2026-11-07）
+- **修掉「重启后模型中心莫名消失」**：元凶是别的插件（实测 `ds-bot` 0.2.0）也把 `conversation.input.model` 注册在 `-100`，渲染一个空组件，把模型位「藏起来」。此前本插件的幂等保护把它误判成"自己重复求值"，于是静默让位 → 界面消失且没有任何提示。
+- 现在的解析规则：① 已有**自己**的条目（`options.__dshModelHub`）→ 本页重复求值，静默让位；② `-100` 被**别人**占 → 自动降到最近的空位（`-101…-140`）并在左下角给一行淡提示，`/health` 记 `slot-register-shifted`（带 `from` / `to` / `occupant`）；③ 无冲突 → 照旧用 `-100` 遮蔽内置。
+- 新增 `clientState.stage` 取值 `slot-register-shifted`（良性），README 的判读表已收录。
+
 ### v0.2.0（2026-11-04）
 - **「获取模型」改为合并语义**：已有模型不会被一次"获取"覆盖清掉，只有手点模型行的叉号才会移除；已在列表的候选默认勾选且置灰、标「已在列表」；确定后提示「新增 N，保留 M」。
 - **提供商可直接编辑**：悬停左栏提供商行，正左侧浮出编辑面板，可改名称 / 显示 ID（支持改名）/ API 协议 / Base URL / Key 环境变量名；改名会联动更新排序、置顶与能力覆盖记录。
@@ -163,6 +168,8 @@ http://127.0.0.1:<GUI 端口>/model-hub/api/health
 | `bundle-loaded` | 加载了，但 `apply` 没跑（卡在服务等待） |
 | `waiting-services` | 卡住了 → 看 `clientState.missing` 里缺哪个服务 |
 | `slot-register-failed` / `apply-failed` / `build-failed` | 抛错了 → 看 `clientState.error`；页面上也会有可关闭的红框与标题提示 |
+| `slot-register-skipped` | 同一页面里这份 bundle 被求值了两次，已有一份在跑 → **良性**，不用处理 |
+| `slot-register-shifted` | `-100` 被别的插件占了（例如 `ds-bot` 也抢 `conversation.input.model`），已自动改用 `-101…-140` → **功能正常**，`clientState` 里带 `from` / `to` / `occupant` |
 | `apply-ok` / `slot-registered` | 客户端侧是健康的 → 问题不在这里 |
 
 另外两条：`clientVersion` 为 null 但 `stage` 有值 → 浏览器跑的是**更早的构建**；`clientVersion ≠ pluginVersion` → 浏览器与磁盘**不是同一版**（该刷新或该重启）。

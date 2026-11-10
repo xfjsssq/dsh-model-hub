@@ -68,7 +68,7 @@
  * 每 stage 去重一次；全程 try/catch（诊断自身绝不能再抛）；上报 fire-and-forget。
  */
 // 构建标签：随发布更新，经 /health 的 clientVersion 回显（用于对比“浏览器跑的是哪一版 vs 磁盘上是哪一版”）。
-var MH_BUILD = '0.2.0+2026-10-24'   // 构建标签（随发布更新；用于 /health 里对比“浏览器跑的是哪一版 vs 磁盘上是哪一版”）
+var MH_BUILD = '0.2.1+2026-11-07'   // 构建标签（随发布更新；用于 /health 里对比“浏览器跑的是哪一版 vs 磁盘上是哪一版”）
 /* ═══════════ 测试专用：崩溃注入缝隙（**仅供自动化验证使用，生产默认关闭**）═══════════
  * 开关：window.__DSH_MODEL_HUB_TEST_CRASH__（显式设置为 truthy ⇒ 能力卡子树必定抛错）。
  *
@@ -315,6 +315,9 @@ function build(exports, require) {
 
 	// 遮蔽内置 ModelSelect：single 槽位里 priority 数值最小者渲染（内置是默认 0）。
 	var SHADOW_PRIORITY = -100
+// 我们在槽位条目 options 上打的标记：用于区分「这条是本插件自己注册的」与「别的插件占了同一优先级」。
+// 没有它就无法区分「重复求值(良性，让位)」和「被别的插件挡住(必须换优先级)」。
+var MH_ENTRY_MARK = '__dshModelHub'
 	// 弹窗级崩溃时的“让位”开关：dispose 掉本次 slot 注册 ⇒ 内置模型选择器立刻接管（提示文案也随之成立）。
 	var fatalDispose = null
 
@@ -3766,24 +3769,42 @@ function useDirectorySnapshot(store) {
 			var register = function (models, sessions) {
 				ctx.slots.inject('conversation.input.model', function () {
 					var dispose
-					// 幂等防护：同一页面里这份 bundle 被求值两次（或槽位声明重放）时，已有一个 live 的
-					// -100 条目在跑；single 槽位同 priority 再注册会抛 “already has a registration”。
-					// 此时让既有条目继续工作、自己退成 no-op，而不是把一次良性的重复装载报成“插件失败”。
+					// 槽位优先级解析。single 槽位**同一 priority 只允许一个条目**，而别的插件也可能用 -100 抢
+					// 同一个槽位（实测 ds-bot 0.2.0 就是：它用 -100 渲染一个空组件，等于把模型位「藏起来」）。
+					// 规则：
+					//   1) 已有**我们自己**的条目（options 带 MH_ENTRY_MARK）⇒ 本页重复求值，静默让位；
+					//   2) 已有**别人**占着 -100 ⇒ 往下找一个空位注册，并**明确告诉用户**（绝不静默消失）；
+					//   3) 没冲突 ⇒ 用 -100 遮蔽内置（内置未声明 priority ⇒ 0）。
+					var resolvedPriority = SHADOW_PRIORITY
 					try {
-						var winners = typeof ctx.slots.entriesOfSlot === 'function' ? ctx.slots.entriesOfSlot('conversation.input.model') : []
-						for (var wi = 0; wi < (winners || []).length; wi++) {
-							var w = winners[wi]
-							if (w && w.options && w.options.priority === SHADOW_PRIORITY) {
-								mhDiag('slot-register-skipped', null, { note: 'already shadowed at -100 (double evaluation?)' })
-								return function () {}
-							}
+						var entries = typeof ctx.slots.entriesOfSlot === 'function' ? ctx.slots.entriesOfSlot('conversation.input.model') : []
+						var takenBy = {}
+						var mineRegistered = false
+						for (var ei = 0; ei < (entries || []).length; ei++) {
+							var entry = entries[ei]
+							var opts = entry && entry.options ? entry.options : null
+							if (opts === null) continue
+							var at = typeof opts.priority === 'number' ? opts.priority : 0
+							takenBy[at] = opts.registrant || true
+							if (opts[MH_ENTRY_MARK] === true) mineRegistered = true
+						}
+						if (mineRegistered) {
+							mhDiag('slot-register-skipped', null, { note: 'already registered by dsh-model-hub (duplicate evaluation)' })
+							return function () {}
+						}
+						if (takenBy[SHADOW_PRIORITY]) {
+							resolvedPriority = SHADOW_PRIORITY - 1
+							while (takenBy[resolvedPriority] && resolvedPriority > SHADOW_PRIORITY - 40) resolvedPriority -= 1
+							mhDiag('slot-register-shifted', null, { from: SHADOW_PRIORITY, to: resolvedPriority, occupant: takenBy[SHADOW_PRIORITY] })
+							mhDiagNotice('模型位优先级 ' + SHADOW_PRIORITY + ' 已被其他插件占用，已改用 ' + resolvedPriority + '（功能正常）')
 						}
 					} catch (ignored) {}
 					try {
 						dispose = ctx.slots.register({
 							name: 'conversation.input.model',
+							[MH_ENTRY_MARK]: true,
 							// 负 priority：single 槽位里数值最小者渲染（内置未声明 priority ⇒ 0）。
-							priority: SHADOW_PRIORITY,
+							priority: resolvedPriority,
 							inject: function (sessionId) {
 								// 任何取目录的异常都不允许冒泡到 renderer（那会让整条 slot 条目被 abdicate，
 								// 插件看起来“完全没生效”）。降级为：触发器仍在，弹窗里给出明确错误。
