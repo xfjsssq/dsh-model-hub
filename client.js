@@ -68,7 +68,7 @@
  * 每 stage 去重一次；全程 try/catch（诊断自身绝不能再抛）；上报 fire-and-forget。
  */
 // 构建标签：随发布更新，经 /health 的 clientVersion 回显（用于对比“浏览器跑的是哪一版 vs 磁盘上是哪一版”）。
-var MH_BUILD = '0.2.1+2026-11-07'   // 构建标签（随发布更新；用于 /health 里对比“浏览器跑的是哪一版 vs 磁盘上是哪一版”）
+var MH_BUILD = '0.2.2+2026-12-05'   // 构建标签（随发布更新；用于 /health 里对比“浏览器跑的是哪一版 vs 磁盘上是哪一版”）
 /* ═══════════ 测试专用：崩溃注入缝隙（**仅供自动化验证使用，生产默认关闭**）═══════════
  * 开关：window.__DSH_MODEL_HUB_TEST_CRASH__（显式设置为 truthy ⇒ 能力卡子树必定抛错）。
  *
@@ -365,6 +365,7 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		pendingProvider: '待选模型',
 		removePending: '删除该待选提供商',
 		removeModel: '删除该模型',
+		modelSettings: '模型设置',
 		removeModelConfirm: '确认删除？',
 		removeModelLast: '该渠道至少要保留一个模型（可以用右下角刷新重新获取）',
 		removeModelNotDeclared: '该模型来自渠道目录，不能单独删除',
@@ -479,14 +480,14 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		'@keyframes mh-fade-in{from{opacity:0}to{opacity:1}}',
 
 		// 面板容器同样铺不透明底（渐变层叠 bg-base）⇒ 面板半透明不会把整页带得发虚。
-		'.mh-panel{position:relative;z-index:1201;border:1px solid var(--dsw-alias-border-l1);display:flex;flex-direction:column;width:min(920px,calc(100vw - 48px));height:min(640px,calc(100vh - 96px));box-sizing:border-box;border-radius:20px;background:linear-gradient(var(--dsw-alias-bg-layer-2),var(--dsw-alias-bg-layer-2)),var(--dsw-alias-bg-base);box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;overflow:hidden}',
+		'.mh-panel{position:relative;z-index:1201;border:1px solid var(--dsw-alias-border-l1);display:flex;flex-direction:column;width:min(920px,calc(100vw - 48px));height:min(640px,calc(100vh - 96px));box-sizing:border-box;border-radius:20px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 78%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;overflow:hidden}',
 		'.mh-panel[data-open="false"]{opacity:0;transform:scale(.99) translateY(4px);transition:opacity 120ms cubic-bezier(.22,.61,.36,1),transform 120ms cubic-bezier(.22,.61,.36,1)}',
 		'@keyframes mh-panel-in{from{transform:scale(.985) translateY(6px)}to{transform:none}}',
 
 		'.mh-panel,.mh-panel *{box-sizing:border-box}',
 		// 入场动效挪到 body：面板自身的盒模型/rect 永远等于稳定态（卡片落位靠它），且动效仍然只动 transform。
 		'.mh-body{display:flex;flex:1;min-height:0;animation:mh-panel-in 180ms cubic-bezier(.22,.61,.36,1) backwards}',
-		'.mh-side{width:236px;flex:none;display:flex;flex-direction:column;min-height:0;padding:10px 8px 10px 10px;background:var(--dsw-alias-bg-layer-2);border-right:1px solid var(--dsw-alias-border-l2);transition:opacity 160ms cubic-bezier(.22,.61,.36,1)}',
+		'.mh-side{width:236px;flex:none;display:flex;flex-direction:column;min-height:0;padding:10px 8px 10px 10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 64%,transparent);border-right:1px solid var(--dsw-alias-border-l2);transition:opacity 160ms cubic-bezier(.22,.61,.36,1)}',
 		'.mh-side[data-searching="true"]{opacity:.55}',
 		'.mh-side[data-searching="true"]:hover{opacity:.85}',
 		'.mh-sideHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 8px;font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--dsw-alias-label-tertiary)}',
@@ -525,7 +526,7 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		'.mh-prov:hover .mh-provPin{display:inline-flex}',
 		'.mh-prov[data-pinned="true"] .mh-provPin{display:inline-flex;color:var(--dsw-alias-brand-primary)}',
 		'.mh-provPin:hover{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary)}',
-		'.mh-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2))}',
+		'.mh-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:color-mix(in srgb,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)) 58%,transparent)}',
 		'.mh-searchRow{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}',
 		'.mh-search{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 8px 0 12px;border-radius:12px;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-interactive-bg-hover));border:1px solid var(--dsw-alias-border-l1);transition:border-color 160ms cubic-bezier(.22,.61,.36,1),box-shadow 160ms cubic-bezier(.22,.61,.36,1)}',
 		'.mh-search:focus-within{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent)}',
@@ -541,10 +542,10 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		'.mh-moreModels:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
 		'.mh-moreModels:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary))}',
 		'.mh-groupFlag{flex:none;padding:0 4px;border-radius:999px;font-size:10px;line-height:14px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent)}',
-		'.mh-groupHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 0;padding:8px 14px 4px;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2));font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--dsw-alias-label-tertiary)}',
+		'.mh-groupHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 0;padding:8px 14px 4px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)) 74%,transparent);font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--dsw-alias-label-tertiary)}',
 		'.mh-groupName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 		'.mh-groupCount{flex:none;color:var(--dsw-alias-label-tertiary)}',
-		'.mh-model{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border:none;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:20px;text-align:left;cursor:pointer;transition:background-color 140ms cubic-bezier(.22,.61,.36,1)}',
+		'.mh-model{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border:none;border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 52%,transparent);color:inherit;font:inherit;font-size:14px;line-height:20px;text-align:left;cursor:pointer;transition:background-color 140ms cubic-bezier(.22,.61,.36,1)}',
 		'.mh-model:hover,.mh-model[data-hl="true"]{background:var(--dsw-alias-interactive-bg-hover)}',
 		'.mh-model[data-selected="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)))}',
 		'.mh-model[data-selected="true"]:hover,.mh-model[data-selected="true"][data-hl="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)))}',
@@ -576,7 +577,7 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		'.mh-skelRow{display:flex;align-items:center;gap:10px;padding:10px 14px}',
 		'.mh-skelBar{height:12px;border-radius:999px;background:var(--dsw-alias-bg-skeleton,var(--dsw-alias-interactive-bg-hover));animation:mh-pulse 1.4s ease-in-out infinite}',
 		'@keyframes mh-pulse{0%,100%{opacity:.55}50%{opacity:1}}',
-		'.mh-card{box-sizing:border-box;position:fixed;z-index:1202;width:200px;max-height:calc(100vh - 24px);overflow-y:auto;padding:10px 12px;border-radius:12px;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2));border:1px solid var(--dsw-alias-border-l1);box-shadow:var(--dsw-shadow-lv2,var(--dsw-shadow-lv3));animation:mh-card-in 160ms cubic-bezier(.22,.61,.36,1) backwards}',
+		'.mh-card{box-sizing:border-box;position:fixed;z-index:1202;width:200px;max-height:calc(100vh - 24px);overflow-y:auto;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)) 82%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid var(--dsw-alias-border-l1);box-shadow:var(--dsw-shadow-lv2,var(--dsw-shadow-lv3));animation:mh-card-in 160ms cubic-bezier(.22,.61,.36,1) backwards}',
 		'.mh-card[data-side="left"]{animation-name:mh-card-in-left}',
 		'.mh-card[data-side="above"]{animation-name:mh-card-in-above}',
 		// 上方落位时从**更上方**滑入：动画进行中卡片也只会离面板更远，绝不会在任意一帧压住面板上边缘。
@@ -621,7 +622,7 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		// 全屏页（添加提供商 / 获取模型）：底色必须**不透明** —— 面板直接浮在聊天区上（无遮罩），
 		// 而 DSH 主题的 bg-layer-2 可能带 alpha ⇒ 聊天内容会透上来、文字难读。
 		// 写法：渐变层（即使半透明）叠在 bg-base（不透明基色）之上 ⇒ 合成结果不透明。
-		'.mh-page{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:linear-gradient(var(--dsw-alias-bg-layer-2),var(--dsw-alias-bg-layer-2)),var(--dsw-alias-bg-base);animation:mh-panel-in 140ms cubic-bezier(.22,.61,.36,1) backwards}',
+		'.mh-page{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 80%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);animation:mh-panel-in 140ms cubic-bezier(.22,.61,.36,1) backwards}',
 		'.mh-pageHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--dsw-alias-border-l2)}',
 		'.mh-pageTitle{font-size:14px;font-weight:600;line-height:20px}',
 		'.mh-pageClose{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}',
@@ -668,7 +669,7 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		'.mh-visuallyHidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
 
 		// 提供商悬浮编辑面板：portal 到 body、position:fixed、z-index 1300（必须高于 .mh-mask/.mh-panel 的 1200 级）。
-		'.mh-provPanel{box-sizing:border-box;position:fixed;z-index:1300;width:240px;max-height:calc(100vh - 24px);overflow-y:auto;padding:10px 12px;border-radius:12px;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2));border:1px solid var(--dsw-alias-border-l1);box-shadow:var(--dsw-shadow-lv2,var(--dsw-shadow-lv3));color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;animation:mh-provPanel-in 140ms cubic-bezier(.22,.61,.36,1) backwards}',
+		'.mh-provPanel{box-sizing:border-box;position:fixed;z-index:1300;width:240px;max-height:calc(100vh - 24px);overflow-y:auto;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)) 84%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid var(--dsw-alias-border-l1);box-shadow:var(--dsw-shadow-lv2,var(--dsw-shadow-lv3));color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;animation:mh-provPanel-in 140ms cubic-bezier(.22,.61,.36,1) backwards}',
 		'@keyframes mh-provPanel-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}',
 		'.mh-provPanel[data-side="right"]{animation-name:mh-provPanel-in-right}',
 		'@keyframes mh-provPanel-in-right{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}',
@@ -682,10 +683,41 @@ var MH_ENTRY_MARK = '__dshModelHub'
 		'.mh-provPanelInput:disabled{opacity:.6}',
 		'.mh-provPanelNote{margin-top:2px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}',
 		'.mh-provPanelWarn{margin-top:6px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-label-secondary))}',
+		'.mh-provPanelNotice{margin-top:6px;font-size:11px;line-height:16px;color:var(--dsw-alias-brand-primary)}',
+		// 降级：不支持 backdrop-filter 时退回不透明底（否则半透明底会把内容糊成一团）。
+		'@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){',
+		'.mh-panel,.mh-page,.mh-side{background:var(--dsw-alias-bg-layer-2)}',
+		'.mh-card,.mh-provPanel,.mh-main,.mh-groupHead{background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2))}',
+		'.mh-model{background:transparent}',
+		'}',
 		'.mh-provPanelError{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-error-primary)}',
 		'.mh-provPanelFoot{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:10px}',
 		'.mh-provPanelFoot .mh-btn{height:26px;padding:0 10px;font-size:12px}',
-		'@media (prefers-reduced-motion: reduce){.mh-trigger,.mh-mask,.mh-panel,.mh-card,.mh-prov,.mh-provBar,.mh-model,.mh-segBtn,.mh-triggerChevron,.mh-search,.mh-searchClear,.mh-provPin{transition-duration:1ms !important}.mh-spin,.mh-skelBar,.mh-mask,.mh-panel,.mh-card{animation-duration:1ms !important;animation-iteration-count:1 !important}}'
+		// ── 齿轮（模型设置入口）：与删除键并排，hover/激活才出现 ──
+		'.mh-modelGear{flex:none;display:none;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;color:var(--dsw-alias-label-tertiary);cursor:pointer;transition:color 120ms ease,background 120ms ease}',
+		'.mh-model:hover .mh-modelGear,.mh-modelGear[data-open="true"]{display:inline-flex}',
+		'.mh-modelGear:hover{background:var(--dsw-alias-interactive-bg-active);color:var(--dsw-alias-label-primary)}',
+		'.mh-modelGear[data-open="true"]{color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}',
+		// ── 银黑液态磨砂：只在支持 backdrop-filter 时启用（不支持的浏览器继续用上面那条不透明兜底）──
+		// ── 磨砂玻璃 + 湍流（turbulence）：**单向穿过整块玻璃再从另一侧进来**，不是来回折返。
+		//    两条柔光云团各走一条斜线，起点与终点都在玻璃外面 ⇒ 循环处看不见接缝、也没有「走到一半折回」的生硬感。
+		//    刻意不用白色高光带（那是金属反光感）；用低对比、大模糊的冷灰云团做湍流感。
+		'@keyframes mh-turb-a{0%{transform:translate3d(-52%,-38%,0) rotate(0deg) scale(1)}50%{transform:translate3d(0%,2%,0) rotate(90deg) scale(1.12)}100%{transform:translate3d(52%,42%,0) rotate(180deg) scale(1)}}',
+		'@keyframes mh-turb-b{0%{transform:translate3d(48%,40%,0) rotate(0deg) scale(1.08)}50%{transform:translate3d(0%,-2%,0) rotate(-84deg) scale(0.96)}100%{transform:translate3d(-48%,-40%,0) rotate(-168deg) scale(1.04)}}',
+		'@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){',
+		'.mh-panel,.mh-card,.mh-provPanel,.mh-page{background-color:color-mix(in srgb,var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2)) 70%,transparent);background-image:none;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%)}',
+		// 两条云团层（伪元素，-1 层在底色之上、内容之下）。inset:-60% 让它们能整块移出玻璃。
+		'.mh-panel::before,.mh-card::before,.mh-provPanel::before,.mh-page::before{content:"";position:absolute;inset:-55%;z-index:-1;pointer-events:none;background:radial-gradient(72% 62% at 40% 42%,rgba(172,184,202,.34),rgba(120,132,150,.15) 55%,transparent 82%),radial-gradient(46% 40% at 70% 66%,rgba(96,106,124,.28),transparent 78%);filter:blur(30px);animation:mh-turb-a 26s linear infinite;animation-delay:-9s;will-change:transform}',
+		'.mh-panel::after,.mh-card::after,.mh-provPanel::after,.mh-page::after{content:"";position:absolute;inset:-55%;z-index:-1;pointer-events:none;background:radial-gradient(68% 58% at 62% 36%,rgba(140,152,172,.30),transparent 80%),radial-gradient(44% 38% at 26% 70%,rgba(0,0,0,.22),transparent 80%);filter:blur(34px);animation:mh-turb-b 34s linear infinite;animation-delay:-21s;will-change:transform}',
+		// 左右两栏必须透明：它们各自盖一层白底会把面板的湍流整个糊掉（用户反馈「左侧一团黑不动」）。
+		'.mh-panel{overflow:hidden}',
+		'.mh-side,.mh-main{background:transparent}',
+		'.mh-page{background-color:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 70%,transparent)}',
+		// 浮窗面积小 ⇒ 周期缩短，否则 26s 在 200px 里几乎看不出动。
+		'.mh-card::before,.mh-provPanel::before{animation-duration:16s}',
+		'.mh-card::after,.mh-provPanel::after{animation-duration:21s}',
+		'}',
+		'@media (prefers-reduced-motion: reduce){.mh-panel::before,.mh-panel::after,.mh-card::before,.mh-card::after,.mh-provPanel::before,.mh-provPanel::after,.mh-page::before,.mh-page::after{animation:none}}',
 	].join('\n')
 
 	var MH_STYLE_ID = 'dsh-model-hub/ui.css'
@@ -844,7 +876,25 @@ function strArray(value) {
 
 	function modelKeyOf(providerId, modelId) {
 		return String(providerId) + '/' + String(modelId)
-	}
+		}
+
+		/** 两份字符串数组是否逐项相同（用于「没变就别换引用」）。 */
+		function sameStringList(left, right) {
+			if (!Array.isArray(left) || !Array.isArray(right)) return left === right
+			var len = left.length === right.length
+			if (!len) return false
+			for (var i = 0; i < left.length; i++) if (left[i] !== right[i]) return false
+			return true
+		}
+
+		/** catalog 的结构签名：内容一模一样就返回同样的字符串（避免整份 catalog 换引用）。 */
+		function catalogSignature(normalized) {
+			try {
+				return JSON.stringify(normalized)
+			} catch (ignored) {
+				return null
+			}
+		}
 
 	/** 1017 发布标签的等价条件（与官方 label 插件逐字一致）。 */
 	function isFlash1017(providerId, modelId, modelName) {
@@ -905,6 +955,30 @@ function strArray(value) {
 		return svg({ size: props.size || 14, className: props.className }, [
 			h('path', { key: 'a', d: 'M3.4 8.4l3 3 6.2-6.6', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' })
 		])
+	}
+
+	/** 齿轮（模型设置）：细齿 + 中心圆，16 视口。 */
+	function IconGear(props) {
+		var size = props.size || 13
+		var teeth = []
+		for (var i = 0; i < 8; i++) {
+			var angle = (i * Math.PI) / 4
+			var x1 = 8 + Math.cos(angle) * 4.6
+			var y1 = 8 + Math.sin(angle) * 4.6
+			var x2 = 8 + Math.cos(angle) * 6.6
+			var y2 = 8 + Math.sin(angle) * 6.6
+			teeth.push(h('path', {
+				key: 't' + i,
+				d: 'M' + x1.toFixed(2) + ' ' + y1.toFixed(2) + 'L' + x2.toFixed(2) + ' ' + y2.toFixed(2),
+				stroke: 'currentColor',
+				strokeWidth: 1.5,
+				strokeLinecap: 'round'
+			}))
+		}
+		return svg({ size: size, className: props.className }, teeth.concat([
+			h('circle', { key: 'c', cx: 8, cy: 8, r: 3.4, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }),
+			h('circle', { key: 'd', cx: 8, cy: 8, r: 1.05, fill: 'currentColor' })
+		]))
 	}
 
 	function IconEye(props) {
@@ -1400,6 +1474,7 @@ function strArray(value) {
 			role: 'dialog',
 			'aria-label': TEXT.dialogLabel + ' · ' + model.name,
 			'data-model-hub': 'card',
+			'data-pinned': props.pinned === true ? 'true' : 'false',
 			title: provider.name + ' · ' + model.id + ' · ' + (writable ? TEXT.footer : TEXT.metaDown),
 			onMouseEnter: props.onMouseEnter,
 			onMouseLeave: props.onMouseLeave
@@ -1603,6 +1678,7 @@ function strArray(value) {
 			field('baseURL', TEXT.fieldBaseURL, input('baseURL', 'https://api.example.com/v1')),
 			field('apiKeyEnv', TEXT.fieldApiKeyEnv, input('apiKeyEnv', 'MY_PROVIDER_API_KEY')),
 			h('div', { key: 'eh', className: 'mh-provPanelNote', title: TEXT.provPanelEmptyHint }, TEXT.provPanelEmptyHint),
+			props.notice ? h('div', { key: 'n', className: 'mh-provPanelNotice', role: 'status', 'data-model-hub': 'prov-panel-notice' }, props.notice) : null,
 			props.warn ? h('div', { key: 'w', className: 'mh-provPanelWarn', role: 'status' }, props.warn) : null,
 			props.error ? h('div', { key: 'e', className: 'mh-provPanelError', role: 'alert' }, [
 				h('span', { key: 'd', className: 'mh-dot' }),
@@ -1634,7 +1710,22 @@ function strArray(value) {
 
 		var panelRef = React.useRef(null)
 		// §11.3（lead 更正）：指针位置 ref —— 只在行 mouseenter 那一刻取一次，用于“出现时定位”。
+		// §11.3（lead 更正）：指针位置 ref —— 行 mouseenter 取初值，之后由 mousemove 跟随更新。
 		var pointer = React.useRef({ x: 0, y: 0 })
+		// 任务 2（能力卡跟随鼠标）：运行时状态全走 ref，跟随过程**不进 React 状态**（否则整只弹窗每帧重渲染）。
+		var cardGeomRef = React.useRef(null)
+		// 齿轮点开的「固定设置浮窗」：cardPin = { key, left, top, right, width }（齿轮按钮的视口矩形）。
+		// 非 null 时卡片**不跟随指针、不因移开而关闭**，只由「点别处 / 再点齿轮 / Esc」收起。
+		var cardPinState = React.useState(null)
+		var cardPin = cardPinState[0]
+		var setCardPin = cardPinState[1]
+		var cardPinElRef = React.useRef(null)
+		// 给「[] 依赖」的事件闭包（mousemove / 全局 pointerdown）读的镜像：它们看不到最新的 cardPin 状态。
+		var cardPinRef = React.useRef(null)
+		var cardFrozenRef = React.useRef(false)
+		var cardRowRef = React.useRef(null)
+		var cardOverRemoveRef = React.useRef(false)
+		var cardFrameRef = React.useRef(null)
 		// ── 布局：B 方案（贴 composer 的小浮层）；窄/矮视口回退居中弹窗 ──
 		var viewport = useViewport()
 		var popover = viewport.w >= 520 && viewport.h >= 560
@@ -1763,6 +1854,10 @@ function strArray(value) {
 		var provPanelWarnState = React.useState(null)
 		var provPanelWarn = provPanelWarnState[0]
 		var setProvPanelWarn = provPanelWarnState[1]
+		// 任务 4：宿主在切协议时摘掉不兼容 compat 字段 → 面板上用 11px 提示告诉用户移除了哪些。
+		var provPanelNoticeState = React.useState(null)
+		var provPanelNotice = provPanelNoticeState[0]
+		var setProvPanelNotice = provPanelNoticeState[1]
 		var provPanelSavedState = React.useState(false)
 		var provPanelSaved = provPanelSavedState[0]
 		var setProvPanelSaved = provPanelSavedState[1]
@@ -1990,23 +2085,83 @@ function strArray(value) {
 			if (closeTimer.current !== null) { window.clearTimeout(closeTimer.current); closeTimer.current = null }
 		}
 
-		// 用户实测反馈：跟随指针会让鼠标永远够不到卡片 ⇒ **只在 mouseenter 那一刻定位一次，然后钉住**。
-		// 这里只记录坐标，不做任何重定位；同一行内移动指针不再改变卡片位置。
+		// 任务 2：卡片跟随指针出现 —— 这里只记录坐标与出卡来源行，真正落位在 rAF 跟随循环里算。
 		var rememberPointer = function (event) {
 			if (event && typeof event.clientX === 'number') pointer.current = { x: event.clientX, y: event.clientY }
 		}
 
-		var scheduleOpenCard = function (provider, model) {
+		/** 指针是否正压在某个模型的「删除」按钮上（**含被卡片挡住的情形**：遍历该点上的整摞元素）。 */
+		var pointerOnRemoveButton = function () {
+			if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') return false
+			var stack = document.elementsFromPoint(pointer.current.x, pointer.current.y)
+			var cardNode = cardRef.current
+			for (var i = 0; i < stack.length && i < 16; i++) {
+				var node = stack[i]
+				if (cardNode !== null && (node === cardNode || (typeof cardNode.contains === 'function' && cardNode.contains(node)))) continue
+				if (typeof node.closest === 'function' && node.closest('[data-model-hub="model-remove"]') !== null) return true
+			}
+			return false
+		}
+
+		var scheduleOpenCard = function (provider, model, rowEl) {
+			// 齿轮浮窗钉住时，鼠标划过别的行不应把它顶掉。
+			if (cardPin !== null) return
 			clearCardTimers()
+			cardRowRef.current = rowEl === undefined ? null : rowEl
+			// 指针压在删除按钮上时不出卡（卡片盖住按钮 ⇒ 删除就点不到了，这是用户报的「点不到删除」）。
+			if (cardOverRemoveRef.current === true) return
 			openTimer.current = window.setTimeout(function () {
 				openTimer.current = null
 				if (!mountedRef.current) return
+				if (cardOverRemoveRef.current === true) return
 				setCardError(null)
 				setCard({ key: modelKeyOf(provider.id, model.id), provider: provider, model: model })
-			}, 120)
+		}, 120)
+		}
+
+		/** 收起齿轮浮窗（点别处、再点齿轮、Esc 都走这里）。 */
+		var closePinnedCard = function () {
+			setCardPin(null)
+			cardPinElRef.current = null
+			clearCardTimers()
+			setCardError(null)
+			setCard(null)
+		}
+
+		/**
+		 * 齿轮点击：同一个齿轮再点 ⇒ 收起；换一个齿轮 ⇒ 直接把浮窗挪到那个齿轮的左下角。
+		 * 位置锚定在「齿轮按钮自己的视口矩形」上，**不跟随鼠标**。
+		 */
+		var togglePinnedCard = function (provider, model, event) {
+			var key = modelKeyOf(provider.id, model.id)
+			if (cardPin !== null && cardPin.key === key) {
+				closePinnedCard()
+				return
+			}
+			var el = event && event.currentTarget ? event.currentTarget : null
+			cardPinElRef.current = el
+			var rect = el !== null && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null
+			// 齿轮平时是 display:none（hover 才出现），隐藏元素的矩形是全 0 —— 那样浮窗会掉到左上角 (8,8)。
+			// 兜底改用这一行的矩形（行本身一定可见），再不行才退回左上角。
+			if (rect === null || (rect.width === 0 && rect.height === 0)) {
+				var rowEl = el !== null && typeof el.closest === 'function' ? el.closest('[data-model-hub="row"]') : null
+				rect = rowEl !== null && typeof rowEl.getBoundingClientRect === 'function' ? rowEl.getBoundingClientRect() : rect
+			}
+			clearCardTimers()
+			setCardError(null)
+			setCardPin({
+				key: key,
+				left: rect === null ? 12 : Math.round(rect.left),
+				right: rect === null ? 232 : Math.round(rect.right),
+				top: rect === null ? 40 : Math.round(rect.top),
+				bottom: rect === null ? 60 : Math.round(rect.bottom)
+			})
+			setCard({ key: key, provider: provider, model: model })
 		}
 
 		var scheduleCloseCard = function () {
+			// 钉住的浮窗只由「点别处 / 再点齿轮 / Esc」关闭，移开鼠标不关。
+			if (cardPin !== null) return
 			clearCardTimers()
 			closeTimer.current = window.setTimeout(function () {
 				closeTimer.current = null
@@ -2036,7 +2191,7 @@ function strArray(value) {
 			setProvPanelPos(null)
 			setProvPanelError(null)
 			setProvPanelWarn(null)
-			setProvPanelSaved(false)
+			setProvPanelNotice(null)
 		}
 		// 鼠标离开提供商行后延迟关闭（让鼠标来得及移进面板）。
 		// relatedTarget 落在面板里 ⇒ 鼠标是「移进面板」而不是「离开」，此时绝不关。
@@ -2087,9 +2242,10 @@ function strArray(value) {
 					provPanelIdRef.current = provider.id
 					var draft = provPanelDraftOf(provider)
 					provPanelOrigRef.current = draft
-					setProvPanelDraft(draft)
-					setProvPanelError(null)
-					setProvPanelWarn(null)
+				setProvPanelDraft(draft)
+				setProvPanelError(null)
+				setProvPanelWarn(null)
+				setProvPanelNotice(null)
 					setProvPanelSaved(false)
 				}
 				setProvPanel(provider)
@@ -2165,6 +2321,7 @@ function strArray(value) {
 			})
 			setProvPanelError(null)
 			setProvPanelSaved(false)
+			setProvPanelNotice(null)
 		}
 		// 换提供商 / 改搜索词后，旧的悬浮卡上下文已失效。
 		React.useEffect(function () {
@@ -2200,39 +2357,161 @@ function strArray(value) {
 			return undefined
 		}, [card === null ? null : card.key, cardPos, cardError, preparedNote])
 
-		// §11.3：卡片**跟随鼠标**（指针右侧 16px、垂直与指针对齐）；越界翻左/夹视口。
-		// 位置只依赖指针（纯布局量），不依赖行 rect / 面板 rect / 任何动画。
+		// 齿轮浮窗的开关状态要能被「[] 依赖」的全局监听读到。
+		React.useEffect(function () {
+			cardPinRef.current = cardPin
+		}, [cardPin])
+
+		// 齿轮浮窗：点面板外任何地方、或按 Esc ⇒ 收起。点在齿轮自己身上交给齿轮的 onClick 处理。
+		React.useEffect(function () {
+			if (cardPin === null) return undefined
+			var onDown = function (event) {
+				var target = event && event.target ? event.target : null
+				if (target === null) return
+				var cardNode = cardRef.current
+				if (cardNode !== null && typeof cardNode.contains === 'function' && cardNode.contains(target)) return
+				var gearEl = cardPinElRef.current
+				if (gearEl !== null && typeof gearEl.contains === 'function' && gearEl.contains(target)) return
+				// 别的行的齿轮：让它自己的 onClick 接管（会直接把浮窗挪过去）。
+				if (typeof target.closest === 'function' && target.closest('[data-model-hub="model-gear"]') !== null) return
+				closePinnedCard()
+			}
+			var onKey = function (event) {
+				if (event && (event.key === 'Escape' || event.key === 'Esc')) closePinnedCard()
+			}
+			document.addEventListener('pointerdown', onDown, true)
+			document.addEventListener('keydown', onKey, true)
+			return function () {
+				document.removeEventListener('pointerdown', onDown, true)
+				document.removeEventListener('keydown', onKey, true)
+			}
+		}, [cardPin === null ? null : cardPin.key])
+
+		// 任务 2：卡片位置 = **指针 + 固定偏移 (18,18)**；靠右/下边时翻到指针左侧/上方，四周留 8px，绝不出界。
+		var CARD_OFFSET = 18
+		var CARD_MARGIN = 8
 		var cardPosFromPointer = function (width, height) {
 			var vw = window.innerWidth
 			var vh = window.innerHeight
-			var offset = 16
-			// A2：**永远在指针右侧**；越界只做视口夹取（不再翻到左侧）。
-			var side = 'right'
-			var left = pointer.current.x + offset
-			if (left + width > vw - 12) left = vw - 12 - width
-			if (left < 12) left = 12
-			var top = pointer.current.y - 8
-			if (top + height > vh - 12) top = vh - 12 - height
-			if (top < 12) top = 12
-			return { left: Math.round(left), top: Math.round(top), anchored: 'top', side: side }
+			var x = pointer.current.x
+			var y = pointer.current.y
+			var flippedLeft = false
+			var flippedAbove = false
+			var left = x + CARD_OFFSET
+			if (left + width > vw - CARD_MARGIN) { flippedLeft = true; left = x - CARD_OFFSET - width }
+			if (left < CARD_MARGIN) left = CARD_MARGIN
+			if (left + width > vw - CARD_MARGIN) left = Math.max(CARD_MARGIN, vw - CARD_MARGIN - width)
+			var top = y + CARD_OFFSET
+			if (top + height > vh - CARD_MARGIN) { flippedAbove = true; top = y - CARD_OFFSET - height }
+			if (top < CARD_MARGIN) top = CARD_MARGIN
+			if (top + height > vh - CARD_MARGIN) top = Math.max(CARD_MARGIN, vh - CARD_MARGIN - height)
+			return { left: Math.round(left), top: Math.round(top), anchored: 'top', side: flippedLeft ? 'left' : flippedAbove ? 'above' : 'right' }
+		}
+
+		/** 齿轮浮窗：左上角贴齿轮**左下角**（left = 齿轮 left，top = 齿轮 bottom + 8）；下方放不下就翻到齿轮上方。 */
+		var cardPosFromAnchor = function (width, height) {
+			var vw = window.innerWidth
+			var vh = window.innerHeight
+			var pin = cardPin === null ? { left: CARD_MARGIN, right: CARD_MARGIN + 220, top: CARD_MARGIN, bottom: CARD_MARGIN } : cardPin
+			var left = pin.left
+			// 右边放不下（齿轮通常贴在行最右侧）⇒ 让卡片**右边缘对齐齿轮右边缘**，向左展开。
+			if (left + width > vw - CARD_MARGIN) left = (pin.right === undefined ? vw - CARD_MARGIN : pin.right) - width
+			if (left < CARD_MARGIN) left = CARD_MARGIN
+			if (left + width > vw - CARD_MARGIN) left = Math.max(CARD_MARGIN, vw - CARD_MARGIN - width)
+			var top = pin.bottom + 8
+			var above = false
+			if (top + height > vh - CARD_MARGIN) {
+				above = true
+				top = pin.top - 8 - height
+			}
+			if (top < CARD_MARGIN) top = CARD_MARGIN
+			if (top + height > vh - CARD_MARGIN) top = Math.max(CARD_MARGIN, vh - CARD_MARGIN - height)
+			return { left: Math.round(left), top: Math.round(top), anchored: 'top', side: above ? 'above' : 'right' }
 		}
 
 		React.useLayoutEffect(function () {
 			if (card === null) {
 				setCardPos(null)
+				cardGeomRef.current = null
+				cardFrozenRef.current = false
 				return undefined
 			}
 			var node = cardRef.current
 			var width = node ? node.offsetWidth : 200
 			var height = cardHeight > 0 ? cardHeight : node ? node.offsetHeight : 160
-			setCardPos(cardPosFromPointer(width, height))
+			// 齿轮钉住的浮窗：位置只由齿轮矩形决定（不跟指针、不被冻结逻辑影响）。
+			if (cardPin !== null) {
+				var pinned = cardPosFromAnchor(width, height)
+				setCardPos(pinned)
+				cardGeomRef.current = { left: pinned.left, top: pinned.top, width: width, height: height }
+				return undefined
+			}
+			// 冻结中（指针已经在卡片里）⇒ **绝不重定位**：卡片一旦被挪走，指针就落在卡片外面，
+			// 会被下面的「离开卡片」判断误判成移开而把卡片关掉（实测点档位按钮时踩到过）。
+			if (cardFrozenRef.current === true && cardGeomRef.current !== null) {
+				cardGeomRef.current = { left: cardGeomRef.current.left, top: cardGeomRef.current.top, width: width, height: height }
+				return undefined
+			}
+			var next = cardPosFromPointer(width, height)
+			setCardPos(next)
+			cardGeomRef.current = { left: next.left, top: next.top, width: width, height: height }
 			return undefined
-		}, [card === null ? null : card.key, viewport.w, viewport.h, props.visible, cardHeight])
+		}, [card === null ? null : card.key, cardPin === null ? null : cardPin.key + ':' + cardPin.left + ':' + cardPin.right + ':' + cardPin.bottom, viewport.w, viewport.h, props.visible, cardHeight])
 
-
-		// 位置只在「换行 / 视口尺寸变化 / 卡片实测高度变化」时重算（见上面的 layout effect 依赖）；
-		// 指针在行内移动不重定位 —— 这是用户实测反馈后的有意行为。
-		// （原先这里还有一个 resize/scroll 强制重渲染的 effect，它已无法移动卡片，故删除。）
+		// 任务 2：mousemove → rAF（每帧最多一次）→ 直接改卡片的 style.left/top，**不进 React 状态**。
+		// 同一帧里顺带做三件事：
+		//   1) 指针压在删除按钮上（含被卡片挡住的情形）⇒ 立刻收卡，并抑制出卡，按钮才点得到；
+		//   2) 指针进入卡片自身范围 ⇒ 冻结位置（否则卡片被指针推着跑，里面的档位按钮点不到）；
+		//   3) 刚离开卡片、且不在原来那一行上 ⇒ 走「移开延迟关闭」。
+		React.useEffect(function () {
+			var frame = function () {
+				cardFrameRef.current = null
+				// 齿轮钉住的浮窗：不跟指针、不因「压到删除键」而消失（用户是主动点的齿轮）。
+				if (cardPinRef.current !== null) return
+				var onRemove = pointerOnRemoveButton()
+				if (onRemove) {
+					cardOverRemoveRef.current = true
+					if (cardOpenRef.current === true) {
+						clearCardTimers()
+						cardFrozenRef.current = false
+						setCard(null)
+					}
+					return
+				}
+				cardOverRemoveRef.current = false
+				if (cardOpenRef.current !== true) return
+				var node = cardRef.current
+				if (node === null) return
+				var geom = cardGeomRef.current
+				if (geom === null) return
+				var x = pointer.current.x
+				var y = pointer.current.y
+				var inside = x >= geom.left && x <= geom.left + geom.width && y >= geom.top && y <= geom.top + geom.height
+				if (inside) { cardFrozenRef.current = true; return }
+				if (cardFrozenRef.current === true) {
+					cardFrozenRef.current = false
+					var rowEl = cardRowRef.current
+					var under = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y) : null
+					var stillOnRow = rowEl !== null && under !== null && typeof rowEl.contains === 'function' && rowEl.contains(under)
+					if (!stillOnRow) { scheduleCloseCard(); return }
+				}
+				var next = cardPosFromPointer(geom.width, geom.height)
+				if (next.left === geom.left && next.top === geom.top) return
+				node.style.left = next.left + 'px'
+				node.style.top = next.top + 'px'
+				cardGeomRef.current = { left: next.left, top: next.top, width: geom.width, height: geom.height }
+			}
+			var onMove = function (event) {
+				pointer.current = { x: event.clientX, y: event.clientY }
+				if (cardFrameRef.current !== null) return
+				cardFrameRef.current = window.requestAnimationFrame(frame)
+			}
+			window.addEventListener('mousemove', onMove, { passive: true })
+			return function () {
+				window.removeEventListener('mousemove', onMove)
+				if (cardFrameRef.current !== null) { window.cancelAnimationFrame(cardFrameRef.current); cardFrameRef.current = null }
+			}
+		}, [])
 
 		/* ---- 选中与写入 ---- */
 
@@ -2421,7 +2700,10 @@ function strArray(value) {
 			setProvPanelWarn(null)
 			setProvPanelSaved(false)
 			// patch 只带「有值或被改过」的字段：宿主对空串会直接拒（INVALID_BASE_URL / INVALID_API_KEY_ENV）。
-			var patch = { displayName: displayName, api: api }
+			// 任务 4：**只在协议真的被改过**时才把 api 放进 patch。无条件带 api 会让宿主把每次保存都
+			// 当成「切换协议」重新校验 compat（实测会抛 INTERNAL: provider "…" sets compat …，整次写入失败）。
+			var patch = { displayName: displayName }
+			if (api !== String(orig.api === undefined || orig.api === null ? '' : orig.api)) patch.api = api
 			if (baseURL !== '' || baseURL !== String(orig.baseURL === undefined ? '' : orig.baseURL)) patch.baseURL = baseURL
 			if (apiKeyEnv !== '' || apiKeyEnv !== String(orig.apiKeyEnv === undefined ? '' : orig.apiKeyEnv)) patch.apiKeyEnv = apiKeyEnv
 			var renameWarning = null
@@ -2454,12 +2736,21 @@ function strArray(value) {
 				if (!mountedRef.current) return
 				setProvPanelBusy(false)
 				setProvPanelSaved(true)
+				// 宿主切协议时会自动摘掉不兼容的 compat 字段，并用 compatDropped 回传字段名��
+				// 这里必须显式告诉用户「有东西被移除了」，否则用户会以为设置自己丢了。
+				var dropped = Array.isArray(data.compatDropped)
+					? data.compatDropped.filter(function (name) { return typeof name === 'string' && name !== '' })
+					: []
+				var compatNote = dropped.length === 0
+					? null
+					: '已切换到新协议，并移除了 ' + dropped.length + ' 个不兼容的 compat 设置（' + dropped.join('、') + '）'
+				setProvPanelNotice(compatNote)
 				if (pickedId === id) setPickedId(newId)
 				if (props.onRefreshCatalog) props.onRefreshCatalog()
-				if (renameWarning === null) {
+				if (renameWarning === null && compatNote === null) {
 					closeProvPanel()
 				} else {
-					// 改名提示要留在面板里给用户看到 ⇒ 这里不自动关闭。
+					// 改名提示 / compat 提示要留在面板里给用户看到 ⇒ 这里不自动关闭。
 					setProvPanelSaved(true)
 				}
 		}, function (error) {
@@ -3042,7 +3333,9 @@ function strArray(value) {
 				busySelect: busySelect,
 				searching: queryText !== '',
 				registerRef: function (element) { rowRefs.current[key] = element },
-				onEnter: function (event) { rememberPointer(event); if (row.model.selectable === true) scheduleOpenCard(row.provider, row.model) },
+				// v1.7：模型设置统一由「齿轮点开的固定浮窗」负责（用户要求：别再让悬浮卡跟着鼠标跑、挡住删除键）。
+				// 悬停这里只记录指针，**不再自动弹卡**。
+				onEnter: function (event) { rememberPointer(event) },
 				onLeave: scheduleCloseCard,
 				onChoose: function () { chooseModel(row.provider.id, row.model) },
 				// v1.4：只有显式声明在 profile 里的行（declared === true）才给删除入口；
@@ -3051,7 +3344,11 @@ function strArray(value) {
 				// 宿主 v1.4：自建路由至少要留一个模型 ⇒ 最后一个可删模型把入口置灰（别等点了才报错）
 				removeDisabled: row.model.declared === true && declaredCountOf(row.provider) <= 1,
 				removeConfirming: removeModelKey === key,
-				onRemoveClick: function () { removeModel(row.provider, row.model) }
+				onRemoveClick: function () { removeModel(row.provider, row.model) },
+				// 齿轮（设置）入口：只要这行可写就显示；卡片正被这个「行+齿轮」钉住时高亮。
+				canEdit: catalogReady === true && row.model.selectable === true,
+				gearOpen: cardPin !== null && cardPin.key === key,
+				onGearClick: function (event) { togglePinnedCard(row.provider, row.model, event) }
 			})
 		}
 
@@ -3199,8 +3496,14 @@ function strArray(value) {
 				onWrite: writeField,
 				onEffort: function (effortId) { changeEffort(liveModel, effortId) },
 				onEffortDeclare: function (level) { declareEffortThenSelect(liveModel, level) },
-				onMouseEnter: function () { clearCardTimers() },
-				onMouseLeave: function () { scheduleCloseCard() }
+				pinned: cardPin !== null,
+				onMouseEnter: function () { clearCardTimers(); cardFrozenRef.current = true },
+				onMouseLeave: function () {
+					cardFrozenRef.current = false
+					// 齿轮钉住的浮窗：鼠标离开也不收（只由点别处 / 再点齿轮 / Esc 收）。
+					if (cardPin !== null) return
+					scheduleCloseCard()
+				}
 			}))
 		}
 
@@ -3219,6 +3522,7 @@ function strArray(value) {
 				busy: provPanelBusy,
 				error: provPanelError,
 				warn: provPanelWarn,
+				notice: provPanelNotice,
 				saved: provPanelSaved,
 				onChange: onProvPanelChange,
 				onSave: saveProvPanel,
@@ -3410,6 +3714,24 @@ function strArray(value) {
 			badges.length > 0 ? h('span', { key: 'b', className: 'mh-badges' }, badges) : null,
 			// v1.4：只有确实声明在 profile 里的模型可单独删除；hover 才出现（避免列表变吵）。
 			// 二次确认：第一次点变成「确认删除？」，再点才真删。
+			// 齿轮：点击后在该键的**左下角**弹出设置浮窗（固定不跟随，点别处或再点齿轮才收起）。
+			props.canEdit === true
+				? h('span', {
+					key: 'gear',
+					className: 'mh-modelGear',
+					role: 'button',
+					tabIndex: -1,
+					'data-model-hub': 'model-gear',
+					'data-open': props.gearOpen === true ? 'true' : 'false',
+					'aria-label': TEXT.modelSettings,
+					'aria-expanded': props.gearOpen === true ? 'true' : 'false',
+					title: TEXT.modelSettings,
+					onClick: function (event) {
+						event.stopPropagation()
+						props.onGearClick(event)
+					}
+				}, h(IconGear, { size: 13 }))
+				: null,
 			props.canRemove === true
 				? h('span', {
 					key: 'rm',
@@ -3495,16 +3817,35 @@ function popoverRectOf(triggerEl, viewport, gap) {
 	return { left: left, top: top, width: width, height: height }
 }
 
-function useDirectorySnapshot(store) {
+	function useDirectorySnapshot(store) {
+		// 任务 1（连续删除后整列一直闪）第一道保险：useSyncExternalStore 要求 getSnapshot 返回**同一引用**，
+		// 只要宿主 store 每次取值都新建对象（深拷贝 / 每次 map 重建），React 就认为「又变了」并反复重渲染，
+		// 表现就是整块界面持续闪烁（严重点直接 React #185 / Maximum update depth）。
+		// 这里按「宿主真的 notify 过」才允许换引用：两次通知之间永远返回同一个对象。
+		var cache = React.useRef({ value: null, version: 0, seen: -1, store: null })
 		var subscribe = React.useCallback(function (listener) {
-			if (store && typeof store.subscribe === 'function') return store.subscribe(listener)
-			return function () {}
+			if (!store || typeof store.subscribe !== 'function') return function () {}
+			return store.subscribe(function () {
+				cache.current.version += 1
+				listener()
+			})
 		}, [store])
 		var getSnapshot = React.useCallback(function () {
-			if (store && typeof store.getSnapshot === 'function') return store.getSnapshot()
-			return EMPTY_STATE
-		}, [store])
-		return React.useSyncExternalStore(subscribe, getSnapshot)
+			if (!store || typeof store.getSnapshot !== 'function') return EMPTY_STATE
+			var slot = cache.current
+			if (slot.store !== store) {
+				slot.store = store
+				slot.value = null
+				slot.seen = -1
+				slot.version = 0
+			}
+			if (slot.value === null || slot.seen !== slot.version) {
+				slot.value = store.getSnapshot()
+				slot.seen = slot.version
+			}
+			return slot.value
+	}, [store])
+	return React.useSyncExternalStore(subscribe, getSnapshot)
 	}
 
 	var EMPTY_STATE = { current: null, retainedEffort: undefined, routable: null, groups: [], failures: [], status: 'idle', pending: null, error: null }
@@ -3552,21 +3893,29 @@ function useDirectorySnapshot(store) {
 			setOverrides(next)
 		}, [])
 
+		var catalogSigRef = React.useRef(null)
 		var refreshCatalog = React.useCallback(function () {
 			return fetchJson(API_CATALOG).then(function (data) {
 				if (!isRecord(data) || data.ok !== true) throw new Error('catalog 响应异常')
 				var normalized = normalizeCatalog(data)
+				// 任务 1（连续删除后整列一直闪）：内容没变就**不 setState**。
+				// 每次删除后重新拉 catalog，若把新对象塞进 state，providers / rowsState 全都换身份，
+				// 列表会白重排一轮（还会触发滚动纠正），连着删几次就是「整列一直在闪」。
+				var signature = catalogSignature(normalized)
+				if (signature !== null && catalogSigRef.current === signature) return
+				catalogSigRef.current = signature
 				setCatalog(normalized)
 				setCatalogError(null)
 				setPrefs(function (prev) {
-					return {
-						order: normalized.order.length > 0 ? normalized.order : prev.order,
-						pinned: normalized.pinned.length > 0 ? normalized.pinned : prev.pinned,
-						overrides: prev.overrides
-					}
+					var order = normalized.order.length > 0 ? normalized.order : prev.order
+					var pinned = normalized.pinned.length > 0 ? normalized.pinned : prev.pinned
+					// 顺序/置顶也没变 ⇒ 原样返回 prev，别造新对象（否则 prefs 换引用 → providers 重算一轮）。
+					if (sameStringList(order, prev.order) && sameStringList(pinned, prev.pinned)) return prev
+					return { order: order, pinned: pinned, overrides: prev.overrides }
 				})
 			}, function (error) {
 				setCatalog(null)
+				catalogSigRef.current = null
 				setCatalogError(errorMessage(error))
 				throw error
 			})

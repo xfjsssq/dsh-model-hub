@@ -21,6 +21,7 @@ const { applyModelPatch } = await import('../lib/host/apply.js')
 const { buildCatalog, applyOrder } = await import('../lib/host/catalog.js')
 const { runSelftest, materializeCall } = await import('../lib/host/selftest.js')
 const { pickPatch, buildOps, describeSettings, writeModelPatch, normalizeInputModalities, normalizeReasoningEfforts } = await import('../lib/host/settings-bridge.js')
+const { compatFieldsToDrop } = await import('../lib/host/provider.js')
 const { setupRoutes } = await import('../lib/host/routes.js')
 const prefsMod = await import('../lib/host/prefs.js')
 
@@ -1903,6 +1904,66 @@ test('★ provider/edit：改已声明 provider 的四个字段（行级 set，�
   assert.deepEqual(after.models, before.models, '★ models 数组绝不能被改');
   assert.equal(body.declaredAfter.displayName, '新名字', '声明层回执');
   m.dispose();
+});
+
+test('★ provider/edit：切协议时自动摘掉新协议不接受的 compat（否则 llm-pi-ai 会 INTERNAL）', async () => {
+  freshPrefsHome();
+  const host = makeHost();
+  const m = mount(host.ctx);
+  // 造一个「completions 专属 compat」的 provider（真实上游常见：只支持 completions 的代理）
+  host.cfg.providers.beta.compat = {
+    supportsStore: false,
+    supportsDeveloperRole: false,
+    maxTokensField: 'max_tokens',
+    requiresReasoningContentOnAssistantMessages: true,
+    supportsLongCacheRetention: true,
+  };
+
+  const body = (await m.send('POST', '/model-hub/api/provider/edit', {
+    id: 'beta',
+    patch: { api: 'anthropic-messages' },
+  })).json();
+  assert.equal(body.ok, true, JSON.stringify(body));
+  assert.equal(body.compatDropped.sort().join(','),
+    'maxTokensField,requiresReasoningContentOnAssistantMessages,supportsDeveloperRole,supportsStore',
+    '★ 只摘 anthropic 不接受的四个；supportsLongCacheRetention 两协议都收，保留');
+
+  const after = host.cfg.providers.beta;
+  assert.equal(after.api, 'anthropic-messages');
+  assert.equal(after.compat.supportsStore, undefined, '★ supportsStore 必须被摘掉');
+  assert.equal(after.compat.supportsDeveloperRole, undefined);
+  assert.equal(after.compat.maxTokensField, undefined);
+  assert.equal(after.compat.requiresReasoningContentOnAssistantMessages, undefined);
+  assert.equal(after.compat.supportsLongCacheRetention, true, '★ 共同字段必须保留');
+  m.dispose();
+});
+
+test('provider/edit：不从 completions 切走时，compat 一个字都不动', async () => {
+  freshPrefsHome();
+  const host = makeHost();
+  const m = mount(host.ctx);
+  const compat = { supportsStore: false, maxTokensField: 'max_tokens' };
+  host.cfg.providers.beta.compat = { ...compat };
+
+  const body = (await m.send('POST', '/model-hub/api/provider/edit', {
+    id: 'beta',
+    patch: { displayName: '只改名', api: host.cfg.providers.beta.api },
+  })).json();
+  assert.equal(body.ok, true, JSON.stringify(body));
+  assert.deepEqual(body.compatDropped, []);
+  assert.deepEqual(host.cfg.providers.beta.compat, compat, '★ compat 不许被动');
+  m.dispose();
+});
+
+test('★ compatFieldsToDrop：协议 → 可接受 compat 字段的映射与内核一致', () => {
+  // 抄内核 COMPAT_GATES（dsh-llm-pi-ai/lib/index.js），用于防止我们自己的表漂移。
+  const completionsOnly = { supportsStore: 1, maxTokensField: 'max_tokens', requiresThinkingAsText: true };
+  assert.deepEqual(compatFieldsToDrop(completionsOnly, 'anthropic-messages').sort(),
+    ['maxTokensField', 'requiresThinkingAsText', 'supportsStore']);
+  assert.deepEqual(compatFieldsToDrop(completionsOnly, 'openai-completions'), [], '同协议不摘');
+  assert.deepEqual(compatFieldsToDrop({ supportsStore: 1 }, 'openai-responses'), ['supportsStore'],
+    '★ responses 不收 supportsStore（内核 RESPONSES gate 只有 4 个字段）');
+  assert.deepEqual(compatFieldsToDrop(null, 'anthropic-messages'), [], '没有 compat 时安全返回空');
 });
 
 test('★ provider/edit：patch 里没出现的字段不许被改动', async () => {
